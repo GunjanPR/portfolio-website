@@ -238,14 +238,15 @@
                 <div class="bar-row"><span>Plain ASGI + aiohttp</span><i style="--w: 40.5%"></i><b>1.61</b></div>
               </figure>
               <div class="result-grid">
-                <div><strong>+1.8 ms</strong><span>p50 overhead vs calling Ollama directly</span></div>
+                <div><strong>2&ndash;4 ms</strong><span>p50 overhead vs calling Ollama directly</span></div>
                 <div><strong>469/469</strong><span>requests served with a backend killed</span></div>
                 <div><strong>2,010 &rarr; 0</strong><span>PII entities leaked in streamed answers</span></div>
                 <div><strong>0/10</strong><span>false semantic-cache hits, held-out pairs</span></div>
               </div>
               <p class="caveat">
                 <b>Caveat</b> The CPU, overload and coalescing numbers use a mock backend on a cloud
-                VM to isolate the gateway. Overhead and failover are on an RTX 4050 laptop with real Ollama.
+                VM to isolate the gateway. Failover is on an RTX 4050 laptop with real Ollama; overhead was
+                measured on that laptop and on an RTX 5070 Ti desktop.
               </p>
             </div>
           </article>
@@ -309,7 +310,7 @@
                 <div><strong>95.3%</strong><span>answers faithful, blind hand labels (81/85)</span></div>
                 <div><strong>84.8%</strong><span>hand-checked accuracy vs 77.2% baseline</span></div>
                 <div><strong>14/14</strong><span>out-of-scope questions declined</span></div>
-                <div><strong>8.5 s</strong><span>p95 latency, 20 W laptop GPU, $0/query</span></div>
+                <div><strong>0.86 s</strong><span>p95 latency, RTX 5070 Ti desktop, $0/query</span></div>
               </div>
               <p class="caveat">
                 <b>Caveat</b> Faithfulness has a 95% CI of 88.5&ndash;98.2%, so the 90% target is met
