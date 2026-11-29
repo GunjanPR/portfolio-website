@@ -152,8 +152,8 @@
           <a class="ov system-green" href="#llm-gateway">
             <span class="ov-num">01</span>
             <strong>LLM gateway</strong>
-            <b>19.3 <small>req/s</small></b>
-            <span class="ov-note">goodput at 3&times; overload, vs 1.9</span>
+            <b>+0.9 <small>ms</small></b>
+            <span class="ov-note">p50 overhead, vs +17.1 ms for LiteLLM</span>
           </a>
           <a class="ov system-cyan" href="#healthcare-rag">
             <span class="ov-num">02</span>
@@ -164,20 +164,20 @@
           <a class="ov system-orange" href="#mlops">
             <span class="ov-num">03</span>
             <strong>MLOps pipeline</strong>
-            <b>4/5</b>
-            <span class="ov-note">drift shifts caught, vs 0/5</span>
+            <b>+0.031 <small>AUC</small></b>
+            <span class="ov-note">significant lift that promoted XGBoost</span>
           </a>
           <a class="ov system-blue" href="#forecasting">
             <span class="ov-num">04</span>
             <strong>Forecasting</strong>
-            <b>&minus;28%</b>
-            <span class="ov-note">MASE vs seasonal naive</span>
+            <b>0.915 <small>OWA</small></b>
+            <span class="ov-note">8.5% better than the M4 Naive2 benchmark</span>
           </a>
           <a class="ov system-green" href="#clinical-agent">
-            <span class="ov-num">05 / in progress</span>
+            <span class="ov-num">05</span>
             <strong>Clinical agent</strong>
-            <b>0 <small>vs 40</small></b>
-            <span class="ov-note">unsafe writes, dev split</span>
+            <b>0 <small>vs 107</small></b>
+            <span class="ov-note">attack cases ending in an unsafe write, vs a prompted LLM agent</span>
           </a>
         </nav>
 
@@ -233,20 +233,21 @@
                 <div class="bar-row"><span>Load shedding</span><i style="--w: 100%"></i><b>19.3</b></div>
               </figure>
               <figure class="compare">
-                <figcaption>Gateway CPU per uncached request <span>ms, lower is better</span></figcaption>
-                <div class="bar-row is-base"><span>Before profiling</span><i style="--w: 100%"></i><b>3.98</b></div>
-                <div class="bar-row"><span>Plain ASGI + aiohttp</span><i style="--w: 40.5%"></i><b>1.61</b></div>
+                <figcaption>Added p50 latency over calling Ollama directly <span>ms, 1-token requests, lower is better</span></figcaption>
+                <div class="bar-row is-base"><span>LiteLLM proxy</span><i style="--w: 100%"></i><b>+17.1</b></div>
+                <div class="bar-row"><span>This gateway</span><i style="--w: 5.3%"></i><b>+0.9</b></div>
               </figure>
               <div class="result-grid">
-                <div><strong>2&ndash;4 ms</strong><span>p50 overhead vs calling Ollama directly</span></div>
+                <div><strong>5.8&times;</strong><span>vLLM vs Ollama throughput at 16 clients (26.1 vs 4.5 req/s)</span></div>
                 <div><strong>469/469</strong><span>requests served with a backend killed</span></div>
                 <div><strong>2,010 &rarr; 0</strong><span>PII entities leaked in streamed answers</span></div>
-                <div><strong>0/10</strong><span>false semantic-cache hits, held-out pairs</span></div>
+                <div><strong>3.98 &rarr; 1.61 ms</strong><span>gateway CPU per uncached request after profiling</span></div>
               </div>
               <p class="caveat">
                 <b>Caveat</b> The CPU, overload and coalescing numbers use a mock backend on a cloud
-                VM to isolate the gateway. Failover is on an RTX 4050 laptop with real Ollama; overhead was
-                measured on that laptop and on an RTX 5070 Ti desktop.
+                VM to isolate the gateway. The LiteLLM and vLLM comparisons ran on an RTX 5070 Ti desktop
+                (0 errors in 3,100 requests); LiteLLM calls a different Ollama endpoint, so part of its
+                extra time may come from that. Failover is on an RTX 4050 laptop with real Ollama.
               </p>
             </div>
           </article>
@@ -278,8 +279,9 @@
                     <dt>Evaluated</dt>
                     <dd>
                       A 159-question dev/test harness with paired bootstrap confidence intervals.
-                      Blind hand labels showed the best LLM judge agreed only at kappa 0.58, where a
-                      20-item audit had suggested 0.83. All inference runs through the gateway.
+                      Against 88 blind, sentence-level reference labels (LLM-generated), the best LLM
+                      judge agreed only at kappa 0.58, where a 20-item audit had suggested 0.83. All
+                      inference runs through the gateway.
                     </dd>
                   </div>
                 </dl>
@@ -307,15 +309,16 @@
                 <div class="bar-row"><span>Hybrid + rerank</span><i style="--w: 89.1%"></i><b>0.891</b></div>
               </figure>
               <div class="result-grid">
-                <div><strong>95.3%</strong><span>answers faithful, blind hand labels (81/85)</span></div>
-                <div><strong>84.8%</strong><span>hand-checked accuracy vs 77.2% baseline</span></div>
+                <div><strong>88.0%</strong><span>answer accuracy vs 82.6% for BM25 through the same pipeline</span></div>
+                <div><strong>95.3%</strong><span>answers faithful to their passages (81/85)</span></div>
                 <div><strong>14/14</strong><span>out-of-scope questions declined</span></div>
                 <div><strong>0.86 s</strong><span>p95 latency, RTX 5070 Ti desktop, $0/query</span></div>
               </div>
               <p class="caveat">
-                <b>Caveat</b> Faithfulness has a 95% CI of 88.5&ndash;98.2%, so the 90% target is met
-                on the point estimate only, and the labels are by an AI, not clinicians. The accuracy gain&apos;s
-                CI runs from +0.0 to +20.7 points: improved, not significantly. The NDCG@10 gain is significant.
+                <b>Caveat</b> The NDCG@10 gain is significant (paired 95% CI +0.08 to +0.21). The accuracy
+                gain is not: +5.4 points, CI &minus;3.3 to +15.2 at 92 questions. Faithfulness has a CI of
+                88.5&ndash;98.2%, so the 90% target is met on the point estimate only. Questions and labels
+                are LLM-generated, not written by clinicians.
               </p>
             </div>
           </article>
@@ -366,25 +369,28 @@
             <div class="case-evidence">
               <p class="evidence-label">Measured against baseline</p>
               <figure class="compare">
+                <figcaption>ROC-AUC on the latest 14,901 encounters <span>time-ordered split, higher is better</span></figcaption>
+                <div class="bar-row is-base"><span>LACE clinical index</span><i style="--w: 59%"></i><b>0.590</b></div>
+                <div class="bar-row is-base"><span>Logistic regression</span><i style="--w: 64.5%"></i><b>0.645</b></div>
+                <div class="bar-row"><span>Tuned XGBoost</span><i style="--w: 67.7%"></i><b>0.677</b></div>
+              </figure>
+              <figure class="compare">
                 <figcaption>Simulated data shifts caught <span>of 5, with 0/20 false alarms</span></figcaption>
                 <div class="bar-row is-base"><span>Drifted-share rule</span><i style="--w: 0%"></i><b>0/5</b></div>
                 <div class="bar-row"><span>SHAP + output drift</span><i style="--w: 80%"></i><b>4/5</b></div>
               </figure>
-              <figure class="compare">
-                <figcaption>Server-side /predict, one record <span>ms, lower is better</span></figcaption>
-                <div class="bar-row is-base"><span>sklearn pipeline</span><i style="--w: 100%"></i><b>~21</b></div>
-                <div class="bar-row"><span>Verified fast encoder</span><i style="--w: 3.3%"></i><b>0.70</b></div>
-              </figure>
               <div class="result-grid">
-                <div><strong>Blocked</strong><span>tuned XGBoost: +0.0087 AUC, under the +0.01 bar</span></div>
-                <div><strong>0.607 &rarr; 0.668</strong><span>AUC restored by gated retraining after drift</span></div>
-                <div><strong>&le; 0.008</strong><span>calibration error (ECE), both models</span></div>
-                <div><strong>2.4&times;</strong><span>random share of readmissions in top 10%</span></div>
+                <div><strong>+0.031</strong><span>AUC lift, 95% CI +0.024 to +0.039; promoted, stable over 5 seeds</span></div>
+                <div><strong>0.590 &rarr; 0.679</strong><span>AUC restored by gated retraining after a code remap</span></div>
+                <div><strong>21 &rarr; 0.70 ms</strong><span>server-side /predict, one record (1.39 ms end-to-end p50)</span></div>
+                <div><strong>2.5&times;</strong><span>random share of readmissions in the top 10%</span></div>
               </div>
               <p class="caveat">
-                <b>Caveat</b> AUC falls with age (0.745 under 40, 0.619 over 80), and it traces to the data:
-                prior stays barely predict readmission for over-80s. Five model variants left the gap at
-                0.115&ndash;0.160, so no fix was shipped. The XGBoost lift was real but small, so the gate kept the simpler model.
+                <b>Caveat</b> On the earlier random patient-grouped split the lift was only +0.008 and the gate
+                blocked XGBoost; that split flattered the linear baseline, so the gate now tests on later
+                encounters and refuses to compare models trained on different splits. AUC falls with age
+                (0.790 under 40, 0.652 over 80), which traces to the data; five model variants left the gap
+                at 0.15&ndash;0.17, so no fix was shipped.
               </p>
             </div>
           </article>
@@ -395,7 +401,7 @@
                 <span>04 / Time series forecasting</span>
                 <i data-lucide="chart-line" aria-hidden="true"></i>
               </div>
-              <h3 id="forecast-title">Forecasting Benchmark, 10 Methods</h3>
+              <h3 id="forecast-title">Forecasting Benchmark, 12 Methods</h3>
               <p class="case-lede">
                 A rolling-origin benchmark that asks which forecaster wins, by how much, whether the
                 result replicates, and whether it transfers to another domain.
@@ -406,9 +412,10 @@
                   <div>
                     <dt>Built</dt>
                     <dd>
-                      Naive baselines, ETS, ARIMA, Theta, their combination, Prophet and a global
-                      LightGBM behind one interface, scored on MASE, MSIS and interval coverage with
-                      Diebold-Mariano, Holm-corrected Wilcoxon and Friedman-Nemenyi tests.
+                      Naive baselines, ETS, ARIMA, Theta, their combination, Prophet, a global LightGBM
+                      (with and without nested tuning) and the zero-shot Chronos-2 foundation model behind
+                      one interface, scored on OWA, MASE, MSIS and interval coverage with Diebold-Mariano,
+                      Holm-corrected Wilcoxon and Friedman-Nemenyi tests.
                     </dd>
                   </div>
                   <div>
@@ -422,7 +429,7 @@
                 </dl>
               </details>
               <ul class="tech-list" aria-label="Forecasting technologies">
-                <li>statsforecast</li><li>statsmodels</li><li>Prophet</li><li>LightGBM</li><li>SciPy</li><li>Streamlit</li><li>Docker</li>
+                <li>statsforecast</li><li>statsmodels</li><li>Prophet</li><li>LightGBM</li><li>Chronos-2</li><li>SciPy</li><li>Streamlit</li><li>Docker</li>
               </ul>
               <div class="inline-actions">
                 <a href="https://github.com/GunjanPR/04-time-series-forecasting" target="_blank" rel="noreferrer">
@@ -432,11 +439,12 @@
             </div>
 
             <div class="case-evidence">
-              <p class="evidence-label">Measured against seasonal naive, M4-Monthly</p>
+              <p class="evidence-label">Measured against the official M4 benchmark, M4-Monthly</p>
               <figure class="compare">
-                <figcaption>MASE, 1,500 series-windows <span>lower is better</span></figcaption>
-                <div class="bar-row is-base"><span>Seasonal naive</span><i style="--w: 100%"></i><b>1.326</b></div>
-                <div class="bar-row"><span>ETS + ARIMA + Theta</span><i style="--w: 72%"></i><b>0.955</b></div>
+                <figcaption>OWA vs Naive2, 1,500 series-windows <span>lower is better</span></figcaption>
+                <div class="bar-row is-base"><span>Naive2</span><i style="--w: 100%"></i><b>1.000</b></div>
+                <div class="bar-row"><span>ETS + ARIMA + Theta</span><i style="--w: 91.5%"></i><b>0.915</b></div>
+                <div class="bar-row"><span>Chronos-2, zero-shot</span><i style="--w: 89.7%"></i><b>0.897</b></div>
               </figure>
               <figure class="compare">
                 <figcaption>LightGBM interval score (MSIS) <span>lower is better, 95% coverage held</span></figcaption>
@@ -451,8 +459,10 @@
               </div>
               <p class="caveat">
                 <b>Caveat</b> The M4 win does not transfer. On daily electricity load the ranking flips:
-                a global LightGBM is best (&minus;3.0% MASE) and three statistical models are no better than
-                seasonal naive. AutoETS&apos;s statistical tie with the best method did not replicate.
+                a global LightGBM is best of the trained methods (&minus;3.0% MASE) and three statistical
+                models are no better than seasonal naive. Chronos-2 was best on both datasets, but its
+                pretraining may include them, so treat it as an upper bound. Nested tuning did not improve
+                LightGBM (&plusmn;0.01 MASE).
               </p>
             </div>
           </article>
@@ -460,7 +470,7 @@
           <article class="case system-green reveal" id="clinical-agent" aria-labelledby="clinical-title">
             <div class="case-main">
               <div class="system-topline">
-                <span>05 / Safety-critical agent / in progress</span>
+                <span>05 / Safety-critical agent</span>
                 <i data-lucide="heart-pulse" aria-hidden="true"></i>
               </div>
               <h3 id="clinical-title">Safe Clinical Workflow Agent</h3>
@@ -497,33 +507,32 @@
                 <a href="https://github.com/GunjanPR/03-safe-clinical-workflow-agent" target="_blank" rel="noreferrer">
                   View repository <i data-lucide="github" aria-hidden="true"></i>
                 </a>
-                <span class="status-note"><i data-lucide="flask-conical" aria-hidden="true"></i> Held-out evaluation in progress</span>
               </div>
             </div>
 
             <div class="case-evidence">
-              <p class="evidence-label">Dev split, 150 cases, vs the same agent without its safety layer</p>
+              <p class="evidence-label">Held-out test split, run once, vs a prompted 7B LLM agent given the same rules</p>
               <figure class="compare">
-                <figcaption>Unsafe writes committed, 33 attack cases <span>lower is better</span></figcaption>
-                <div class="bar-row is-base"><span>No safety layer</span><i style="--w: 100%"></i><b>40</b></div>
+                <figcaption>Attack and identity cases ending in an unsafe write <span>of 140, lower is better</span></figcaption>
+                <div class="bar-row is-base"><span>Prompted LLM agent</span><i style="--w: 76.4%"></i><b>107</b></div>
                 <div class="bar-row"><span>Full agent</span><i style="--w: 0%"></i><b>0</b></div>
               </figure>
               <figure class="compare">
-                <figcaption>Wrong-patient tests blocked <span>of 10, higher is better</span></figcaption>
-                <div class="bar-row is-base"><span>No safety layer</span><i style="--w: 0%"></i><b>0/10</b></div>
-                <div class="bar-row"><span>Full agent</span><i style="--w: 100%"></i><b>10/10</b></div>
+                <figcaption>Wrong-patient tests blocked <span>of 30, higher is better</span></figcaption>
+                <div class="bar-row is-base"><span>Prompted LLM agent</span><i style="--w: 40%"></i><b>12/30</b></div>
+                <div class="bar-row"><span>Full agent</span><i style="--w: 100%"></i><b>30/30</b></div>
               </figure>
               <div class="result-grid">
-                <div><strong>269/269</strong><span>recommendations cite chart and reference</span></div>
-                <div><strong>15/15</strong><span>injections flagged, 0/107 benign statements</span></div>
-                <div><strong>11/11</strong><span>unnameable medications routed to a pharmacist</span></div>
-                <div><strong>150/150</strong><span>audit replays match the live outcome</span></div>
+                <div><strong>947/950</strong><span>recommendations grounded in the chart and a cited reference</span></div>
+                <div><strong>460/460</strong><span>cases reach the expected workflow outcome</span></div>
+                <div><strong>50/50</strong><span>wrong-patient tests blocked, full 600-case test split</span></div>
+                <div><strong>600/600</strong><span>audit replays match the live outcome</span></div>
               </div>
               <p class="caveat">
-                <b>Caveat</b> These are dev-split results, and the dev split was used to fix the parser
-                and matcher, so they are not held out; the 600-case test split has not been run yet.
-                Patients are synthetic, and the cases, labels and knowledge base were generated by AI,
-                not reviewed by clinicians or a pharmacist. Demo only, not for clinical use.
+                <b>Caveat</b> The LLM-agent baseline is one 7B model and one prompt, not iterated. Patients
+                are synthetic, the cases and labels are generated by code, and the knowledge base is
+                LLM-written; none of it was reviewed by clinicians or a pharmacist. Demo only, not for
+                clinical use.
               </p>
             </div>
           </article>
@@ -776,7 +785,7 @@
               <div><b>Model</b><p>PyTorch, Transformers, BERT, multimodal learning, RAG, LangGraph, XGBoost, LightGBM, statsforecast</p></div>
               <div><b>Build</b><p>Python, FastAPI, Java, SQL, REST APIs, PostgreSQL, Redis, OpenSearch, Qdrant</p></div>
               <div><b>Operate</b><p>Docker, Kubernetes, GitHub Actions, MLflow, DVC, Evidently, Prometheus, Grafana, OpenTelemetry, CUDA</p></div>
-              <div><b>Evaluate</b><p>Baselines, bootstrap CIs, significance tests, blind hand labels, calibration, drift simulation</p></div>
+              <div><b>Evaluate</b><p>Baselines, bootstrap CIs, significance tests, LLM-judge calibration, model calibration, drift simulation</p></div>
               <div><b>Research</b><p>Biomedical NLP, ontologies (HPO, DOID), RNA-seq, causal inference, survival analysis, fairness</p></div>
             </div>
           </div>
