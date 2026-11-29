@@ -128,11 +128,11 @@
           <p>eMIND relation precision</p>
         </article>
         <article>
-          <span class="proof-value">+24%</span>
+          <span class="proof-value">+21%</span>
           <p>RAG NDCG@10 vs BM25 baseline</p>
         </article>
         <article>
-          <span class="proof-value">469/469</span>
+          <span class="proof-value">2,531/2,531</span>
           <p>gateway requests served, backend killed</p>
         </article>
       </section>
@@ -158,7 +158,7 @@
           <a class="ov system-cyan" href="#healthcare-rag">
             <span class="ov-num">02</span>
             <strong>Medical RAG</strong>
-            <b>+24%</b>
+            <b>+21%</b>
             <span class="ov-note">NDCG@10 vs BM25 baseline</span>
           </a>
           <a class="ov system-orange" href="#mlops">
@@ -229,8 +229,8 @@
               <p class="evidence-label">Measured against baseline</p>
               <figure class="compare">
                 <figcaption>Goodput at 3&times; overload, one server <span>req/s, higher is better</span></figcaption>
-                <div class="bar-row is-base"><span>No shedding</span><i style="--w: 9.8%"></i><b>1.9</b></div>
-                <div class="bar-row"><span>Load shedding</span><i style="--w: 100%"></i><b>19.3</b></div>
+                <div class="bar-row is-base"><span>No shedding</span><i style="--w: 9.6%"></i><b>1.83</b></div>
+                <div class="bar-row"><span>Load shedding</span><i style="--w: 100%"></i><b>19.1</b></div>
               </figure>
               <figure class="compare">
                 <figcaption>Added p50 latency over calling Ollama directly <span>ms, 1-token requests, lower is better</span></figcaption>
@@ -239,15 +239,15 @@
               </figure>
               <div class="result-grid">
                 <div><strong>5.8&times;</strong><span>vLLM vs Ollama throughput at 16 clients (26.1 vs 4.5 req/s)</span></div>
-                <div><strong>469/469</strong><span>requests served with a backend killed</span></div>
+                <div><strong>2,531/2,531</strong><span>requests served with the primary backend killed</span></div>
                 <div><strong>2,010 &rarr; 0</strong><span>PII entities leaked in streamed answers</span></div>
-                <div><strong>3.98 &rarr; 1.61 ms</strong><span>gateway CPU per uncached request after profiling</span></div>
+                <div><strong>6.61 &rarr; 0.83 ms</strong><span>gateway CPU per uncached request after profiling (&minus;87%)</span></div>
               </div>
               <p class="caveat">
-                <b>Caveat</b> The CPU, overload and coalescing numbers use a mock backend on a cloud
-                VM to isolate the gateway. The LiteLLM and vLLM comparisons ran on an RTX 5070 Ti desktop
-                (0 errors in 3,100 requests); LiteLLM calls a different Ollama endpoint, so part of its
-                extra time may come from that. Failover is on an RTX 4050 laptop with real Ollama.
+                <b>Caveat</b> Every before/after was run on one RTX 5070 Ti desktop. The CPU, overload and
+                coalescing numbers use mock backends to isolate the gateway; on Linux the CPU saving is
+                smaller (3.98 &rarr; 1.61 ms). LiteLLM calls a different Ollama endpoint, so part of its
+                extra time may come from that.
               </p>
             </div>
           </article>
@@ -280,7 +280,7 @@
                     <dd>
                       A 159-question dev/test harness with paired bootstrap confidence intervals.
                       Against 88 blind, sentence-level reference labels (LLM-generated), the best LLM
-                      judge agreed only at kappa 0.58, where a 20-item audit had suggested 0.83. All
+                      judge agreed only at kappa 0.55, where a 20-item audit had suggested 0.83. All
                       inference runs through the gateway.
                     </dd>
                   </div>
@@ -300,23 +300,23 @@
               <p class="evidence-label">Measured against BM25-only, 92 held-out questions</p>
               <figure class="compare">
                 <figcaption>Retrieval NDCG@10 <span>higher is better</span></figcaption>
-                <div class="bar-row is-base"><span>BM25 only</span><i style="--w: 59.2%"></i><b>0.592</b></div>
-                <div class="bar-row"><span>Hybrid + rerank</span><i style="--w: 73.4%"></i><b>0.734</b></div>
+                <div class="bar-row is-base"><span>BM25 only</span><i style="--w: 60.1%"></i><b>0.601</b></div>
+                <div class="bar-row"><span>Hybrid + rerank</span><i style="--w: 72.9%"></i><b>0.729</b></div>
               </figure>
               <figure class="compare">
                 <figcaption>Recall@5 <span>higher is better</span></figcaption>
-                <div class="bar-row is-base"><span>BM25 only</span><i style="--w: 71.7%"></i><b>0.717</b></div>
+                <div class="bar-row is-base"><span>BM25 only</span><i style="--w: 72.8%"></i><b>0.728</b></div>
                 <div class="bar-row"><span>Hybrid + rerank</span><i style="--w: 89.1%"></i><b>0.891</b></div>
               </figure>
               <div class="result-grid">
-                <div><strong>88.0%</strong><span>answer accuracy vs 82.6% for BM25 through the same pipeline</span></div>
+                <div><strong>85.9%</strong><span>answer accuracy with citation repair, vs 82.6% without (3B generator)</span></div>
                 <div><strong>95.3%</strong><span>answers faithful to their passages (81/85)</span></div>
                 <div><strong>14/14</strong><span>out-of-scope questions declined</span></div>
                 <div><strong>0.86 s</strong><span>p95 latency, RTX 5070 Ti desktop, $0/query</span></div>
               </div>
               <p class="caveat">
-                <b>Caveat</b> The NDCG@10 gain is significant (paired 95% CI +0.08 to +0.21). The accuracy
-                gain is not: +5.4 points, CI &minus;3.3 to +15.2 at 92 questions. Faithfulness has a CI of
+                <b>Caveat</b> The NDCG@10 gain is significant (paired 95% CI +0.067 to +0.195). The citation-repair
+                gain is small (+3.3 points on 92 questions, keyword-graded). Faithfulness has a CI of
                 88.5&ndash;98.2%, so the 90% target is met on the point estimate only. Questions and labels
                 are LLM-generated, not written by clinicians.
               </p>
@@ -382,7 +382,7 @@
               <div class="result-grid">
                 <div><strong>+0.031</strong><span>AUC lift, 95% CI +0.024 to +0.039; promoted, stable over 5 seeds</span></div>
                 <div><strong>0.590 &rarr; 0.679</strong><span>AUC restored by gated retraining after a code remap</span></div>
-                <div><strong>21 &rarr; 0.70 ms</strong><span>server-side /predict, one record (1.39 ms end-to-end p50)</span></div>
+                <div><strong>11.87 &rarr; 0.49 ms</strong><span>server-side /predict, one record, 24&times; (1.30 ms end-to-end p50)</span></div>
                 <div><strong>2.5&times;</strong><span>random share of readmissions in the top 10%</span></div>
               </div>
               <p class="caveat">
@@ -453,7 +453,7 @@
               </figure>
               <div class="result-grid">
                 <div><strong>&minus;28%</strong><span>MASE vs seasonal naive (&minus;25.7% on 2nd sample)</span></div>
-                <div><strong>0.92</strong><span>Spearman rank agreement across samples</span></div>
+                <div><strong>0.915</strong><span>Spearman rank agreement across samples</span></div>
                 <div><strong>61%</strong><span>Prophet&apos;s 95% interval coverage, last on both</span></div>
                 <div><strong>90 &rarr; 94%</strong><span>LightGBM 95% coverage, electricity data</span></div>
               </div>
